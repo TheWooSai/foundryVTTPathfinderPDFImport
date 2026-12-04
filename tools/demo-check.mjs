@@ -92,16 +92,16 @@ await page.goto(`${DEMO}/join`, {
   waitUntil: "domcontentloaded",
   timeout: 60000,
 });
-await page.waitForSelector("select[name=userid]", { timeout: 60000 });
+await page.waitForSelector("select[name=userid i]", { timeout: 60000 });
 await page.waitForTimeout(3000);
 const player = await page.evaluate(
   () =>
-    [...document.querySelectorAll("select[name=userid] option")]
+    [...document.querySelectorAll("select[name=userid i] option")]
       .reverse()
       .find((o) => /^Player/.test(o.textContent) && !o.disabled)?.value,
 );
 if (!player) throw new Error("No free player slot on the demo");
-await page.selectOption("select[name=userid]", player);
+await page.selectOption("select[name=userid i]", player);
 await page.fill("input[name=password]", "foundry");
 await page.click("button[name=join]");
 await page.waitForURL(/\/game/, { timeout: 90000 });

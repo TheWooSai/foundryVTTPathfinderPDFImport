@@ -1,12 +1,10 @@
 import { getAdventureModule } from "../adventures/index.js";
 import { parsePdf } from "../pdf/parse-pdf.js";
 import { PdfData } from "../pdf/pdf-data.js";
-import { AdventureImporter, WATERMARK_ERROR } from "./adventure-importer.js";
+import { AdventureImporter } from "./adventure-importer.js";
 
 const UNSUPPORTED =
   "Could not detect PDF to import. This importer only supports adventures it has been programmed for. See the import dialog for the list.";
-const BAD_WATERMARK =
-  "Couldn't detect the watermark. This importer only imports officially licensed adventures.";
 
 /**
  * Parse an uploaded PDF (or a saved JSON text dump) and import it.
@@ -47,11 +45,7 @@ export async function runImport(file, env) {
     );
   } catch (error) {
     progress(error.message, 1);
-    await notify(
-      error.message === WATERMARK_ERROR
-        ? BAD_WATERMARK
-        : `Error: ${error.message}`,
-    );
+    await notify(`Error: ${error.message}`);
   }
   return importer;
 }

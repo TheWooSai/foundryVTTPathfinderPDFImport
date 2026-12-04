@@ -6,7 +6,6 @@ Foundry VTT v14 module that imports Pathfinder 2e PDFs. Plain ESM JavaScript, bu
 
 - **Provenance:** base only on pdftofoundry 5.0.0 (MIT). Never read from or copy pdftofoundry 5.1.0+, or forks and PRs built on it (CC BY-ND). See `THIRD_PARTY.md`.
 - **PDFs never reach git.** That covers extracted text and images too. Use `test-output/` (ignored). Adventure definitions store coordinates and text ids, not Paizo's words.
-- Keep the watermark check in `AdventureImporter.verifyWatermark`.
 - Record new dependencies in `THIRD_PARTY.md` and pin exact versions.
 
 ## Commands

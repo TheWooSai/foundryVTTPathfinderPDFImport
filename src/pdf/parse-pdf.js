@@ -162,8 +162,10 @@ const initialState = () => ({
 
 /**
  * Walk a PDF's drawing operators and collect positioned text and images.
- * `page` numbers count printed pages: a page advances only when it carries the
- * licence watermark (at y === 2) or is one of the first pages.
+ * `page` numbers count printed pages. In a watermarked PDF (store downloads
+ * stamp a line at y === 2 from page 1), a page advances only when it carries
+ * the watermark or is one of the first pages; in an unstamped PDF every page
+ * advances.
  *
  * @param {Uint8Array} data
  * @param {(message: string, fraction: number) => void} progress
@@ -176,6 +178,7 @@ export async function parsePdf(data, progress, pdfjs) {
   const imageDetails = [];
   const usedIds = new Set();
   let nextPageNumber = 1;
+  let documentHasWatermark = false;
 
   for (let pageIndex = 1; pageIndex <= doc.numPages; pageIndex++) {
     progress(`Fetching page ${pageIndex}`, (pageIndex - 1) / doc.numPages);
@@ -324,7 +327,10 @@ export async function parsePdf(data, progress, pdfjs) {
       }
     }
 
-    if (hasWatermark || pageNumber + 3 < 11) nextPageNumber += 1;
+    documentHasWatermark ||= hasWatermark;
+    if (hasWatermark || !documentHasWatermark || pageNumber + 3 < 11) {
+      nextPageNumber += 1;
+    }
 
     for (const pending of pendingImages) {
       const objs = pending.image.startsWith("g_") ? page.commonObjs : page.objs;

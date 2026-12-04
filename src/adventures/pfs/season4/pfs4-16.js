@@ -25,6 +25,24 @@ export class PFS4_16 extends PFSAutoLayoutBase {
       nameInfo: { x: 54, y: 691.0346 },
       nameFn: (name) => this.sentenceCase(name),
     }),
+    new ModuleScene({
+      name: "map2",
+      // Grid fitted by hand at 43.1 px: seats and floorboards outscore the faint printed grid.
+      page: 14,
+      width: 1065,
+      height: 1320,
+      imageLeft: 21,
+      imageRight: 1055,
+      imageCols: 24,
+      imageTop: 14,
+      imageBottom: 1307,
+      imageRows: 30,
+      offsetX: 0,
+      offsetY: 0,
+      globalLight: true,
+      nameInfo: { x: 54, y: 686.5346 },
+      nameFn: (name) => this.sentenceCase(name),
+    }),
   ];
   journals = [
     new LabelImage({

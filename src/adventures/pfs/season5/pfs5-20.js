@@ -41,6 +41,23 @@ export class PFS5_20 extends PFSAutoLayoutBase {
       nameInfo: { x: 62.95, y: 675.4286 },
       nameFn: (name) => this.sentenceCase(name),
     }),
+    new ModuleScene({
+      name: "map3",
+      page: 11,
+      width: 1005,
+      height: 1007,
+      imageLeft: 41,
+      imageRight: 1001,
+      imageCols: 23,
+      imageTop: 39,
+      imageBottom: 999,
+      imageRows: 23,
+      offsetX: 0,
+      offsetY: 0,
+      globalLight: true,
+      nameInfo: { x: 70.95, y: 675.4286 },
+      nameFn: (name) => this.sentenceCase(name),
+    }),
   ];
   journals = [];
   detect(pdf) {

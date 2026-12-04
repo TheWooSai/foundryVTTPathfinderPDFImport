@@ -272,7 +272,21 @@ export class ModuleScene {
           Math.abs(text.y - this.nameInfo.y) < 1,
       );
       if (name) {
-        this.name = name.text
+        // A long name wraps: following lines share its font and left edge.
+        let text = name.text;
+        for (let line = name, next; ; line = next) {
+          next = parsedPdf.textDetails.find(
+            (t) =>
+              t.page === line.page &&
+              t.fontId === line.fontId &&
+              Math.abs(t.x - line.x) < 1 &&
+              line.y - t.y > 0.5 * line.fontSize &&
+              line.y - t.y < 1.5 * line.fontSize,
+          );
+          if (!next) break;
+          text = `${text.trimEnd()} ${next.text.trim()}`;
+        }
+        this.name = text
           .replace("Pathfinder Flip-Mat:", "")
           .replace("Pathfinder Flip-Mat Classics:", "")
           .replace("Pathfinder Flip-Tiles:", "")

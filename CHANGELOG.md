@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.0
+
+- PDFs without a paizo.com purchase stamp now import. Page numbering no longer depends on the stamp, and stamped PDFs number their pages exactly as before.
+- The automatic fallback finds maps that share their page with text, as in Season 7. PFS 7-11 now imports both its maps, and PFS 7-13, 7-15 and 7-17 import through the fallback.
+- Map names are no longer mistaken for running headers when the same name appears elsewhere in the scenario, and names that wrap onto a second line are read in full.
+- Added the half-page maps to PFS 4-16 (the theater, on a grid fitted by hand), 5-02, 5-20, 6-15 and 7-05.
+- Fixed a leading space in two PFS 2-13 scene names.
+- Verified on Foundry 14.371.
+
 ## 1.3.0
 
 - PFS 2-01, 2-02 and 2-13 read their text with the automatic layout, which captured more text, while keeping their own maps, walls and notes.

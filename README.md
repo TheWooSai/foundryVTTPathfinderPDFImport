@@ -1,6 +1,6 @@
 # Pathfinder PDF Importer for Foundry VTT v14
 
-Imports Pathfinder 2e adventures from PDFs you own into Foundry: journals, scenes with maps, walls and lights, actors with token art. You need the unmodified, watermarked PDF. Nothing is uploaded anywhere except your own Foundry Data folder.
+Imports Pathfinder 2e adventures from PDFs you own into Foundry: journals, scenes with maps, walls and lights, actors with token art. You need the unmodified PDF. Nothing is uploaded anywhere except your own Foundry Data folder.
 
 Licensed under [AGPL-3.0-only](LICENSE). Code received under the MIT license keeps its required notice in [LICENSES/](LICENSES/), and other components are listed in [THIRD_PARTY.md](THIRD_PARTY.md).
 

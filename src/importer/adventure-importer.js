@@ -11,7 +11,6 @@ import {
   statBlockKey,
 } from "./statblock-actor.js";
 
-const WATERMARK_ERROR = "Couldn't detect watermark :(. Please no pirate.";
 const JOURNAL_PAGE_FIELDS = ["name", "type", "flags", "text", "src", "sort"];
 
 const pickPageFields = (entry) =>
@@ -216,16 +215,6 @@ export class AdventureImporter {
     return created;
   }
 
-  verifyWatermark(pdf) {
-    const line = pdf.textDetails.find((entry) => entry.y === 2);
-    if (
-      line === undefined ||
-      !/paizo\.com( #([0-9]+))?, (.*?) <(.*?@.*?)>, (.*)/.test(line.text)
-    ) {
-      throw new Error(WATERMARK_ERROR);
-    }
-  }
-
   lazyFolder(type, sorting = "m") {
     let folder;
     return async () =>
@@ -240,7 +229,6 @@ export class AdventureImporter {
   async import(pdf, progress) {
     const { adventure } = this;
     const { artDb, world } = this.env;
-    this.verifyWatermark(pdf);
     const moduleData = new ModuleData();
 
     adventure.progressFn = progress;
@@ -478,5 +466,3 @@ export class AdventureImporter {
     this.additionalMessages += `<br>${this.missingCreatures.length} creature(s) are no longer in the PF2e compendiums and were skipped: ${ids}`;
   }
 }
-
-export { WATERMARK_ERROR };

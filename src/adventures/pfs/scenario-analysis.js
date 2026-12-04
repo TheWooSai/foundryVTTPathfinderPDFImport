@@ -11,17 +11,26 @@ const BACK_MATTER = /open game license|gm org play #|chronicle sheet/i;
 
 const visibleText = (pdf) => pdf.textDetails.filter((x) => x.y !== 2);
 
-/** Text repeated on three or more pages is page furniture: running headers and page numbers. */
+/**
+ * Text repeated at the same height on three or more pages is page furniture: running headers
+ * and page numbers. An area name repeated elsewhere (the encounter heading, a summary table)
+ * sits at a different height each time and is not furniture.
+ */
 function furnitureTest(text) {
   const pagesWith = new Map();
+  const pagesAt = new Map();
+  const add = (map, key, page) => {
+    if (!map.has(key)) map.set(key, new Set());
+    map.get(key).add(page);
+  };
+  const placed = (x) => `${Math.round(x.y)}:${x.text.trim()}`;
   for (const x of text) {
-    const key = x.text.trim();
-    if (!pagesWith.has(key)) pagesWith.set(key, new Set());
-    pagesWith.get(key).add(x.page);
+    add(pagesWith, x.text.trim(), x.page);
+    add(pagesAt, placed(x), x.page);
   }
   return {
     pagesWith,
-    repeated: (x) => (pagesWith.get(x.text.trim())?.size ?? 0) >= 3,
+    repeated: (x) => (pagesAt.get(placed(x))?.size ?? 0) >= 3,
   };
 }
 
@@ -221,19 +230,20 @@ function phaseAt(x, y, period) {
   return { x: x.phase[i], y: y.phase[i] };
 }
 
-/** Grid-bearing full-page images, with the printed map name if one is found. */
+/**
+ * Grid-bearing images, with the printed map name if one is found. Maps may share their page
+ * with body text (Season 7 prints half-page maps beside the encounter), so pages are not
+ * filtered by text amount: in the test PDFs, grid strength alone separates maps (10+) from
+ * illustrations (under 7).
+ */
 export async function findBattleMaps(pdf) {
   const text = visibleText(pdf);
   const isLabel = labelTest(furnitureTest(text).repeated);
-  const bodyCount = (p) =>
-    text.filter((x) => x.page === p && x.y > 40 && x.y < 720).length;
   const backMatter = (p) =>
     text.some((x) => x.page === p && BACK_MATTER.test(x.text));
   const maps = [];
   const pages = [...new Set(pdf.imageDetails.map((i) => i.page))];
-  for (const page of pages.filter(
-    (p) => p >= 3 && bodyCount(p) < 40 && !backMatter(p),
-  )) {
+  for (const page of pages.filter((p) => p >= 3 && !backMatter(p))) {
     const image = pdf.imageDetails
       .filter(
         (i) =>

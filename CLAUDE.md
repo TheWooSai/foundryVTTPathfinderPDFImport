@@ -36,7 +36,7 @@ node tools/remap-compendium-uuids.mjs <old-pf2e> <new-pf2e>
 
 ## Automatic fallback
 
-`src/adventures/pfs/auto-scenario.js` (`PFSAutoScenario`) catches any "Scenario #N-NN" cover from season 2 on that no definition claims. It must stay last in `getAllAdventureModules`. It and `tools/draft-pfs-scenario.mjs` share `scenario-analysis.js`, so improving map or grid detection improves both. `FALLBACK=1` on `pdf:test` or `demo:check` forces the fallback even when a definition exists. `npm run pdf:regress` runs every PDF in `docs/` both ways and scores fallback grids against the definitions' maps on the same page; run it before and after changing `scenario-analysis.js`, and do not let `correct` drop.
+`src/adventures/pfs/auto-scenario.js` (`PFSAutoScenario`) catches any "Scenario #N-NN" cover from season 2 on that no definition claims. `src/adventures/auto-adventure.js` (`AutoAdventure`) then catches any other PDF with at least one stat block (season 1, adventure packs, one-offs) and imports it the same way, titled from its cover. Both must stay last in `getAllAdventureModules`, `AutoAdventure` after `PFSAutoScenario`. They and `tools/draft-pfs-scenario.mjs` share `scenario-analysis.js`, so improving map or grid detection improves both. `FALLBACK=1` on `pdf:test` or `demo:check` forces the fallback even when a definition exists. `npm run pdf:regress` runs every PDF in `docs/` both ways and scores fallback grids against the definitions' maps on the same page, comparing long sides so rotated maps still match; run it before and after changing `scenario-analysis.js`, and do not let `correct` drop.
 
 ## Adding an adventure
 

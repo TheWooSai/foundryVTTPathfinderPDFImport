@@ -6,6 +6,7 @@ import {
 import { parsePdf } from "../../src/pdf/parse-pdf.js";
 import * as analysis from "../../src/adventures/pfs/scenario-analysis.js";
 import { PFSAutoScenario } from "../../src/adventures/pfs/auto-scenario.js";
+import { AutoAdventure } from "../../src/adventures/auto-adventure.js";
 
 pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
 
@@ -132,7 +133,9 @@ async function dryRun({ forceFallback = false, firstSeason } = {}) {
       ? (pdf) => {
           const fallback = new PFSAutoScenario();
           if (firstSeason !== undefined) fallback.firstSeason = firstSeason;
-          return fallback.detect(pdf) ? fallback : undefined;
+          if (fallback.detect(pdf)) return fallback;
+          const generic = new AutoAdventure();
+          return generic.detect(pdf) ? generic : undefined;
         }
       : undefined,
     progress: (m) => progress.push(m),

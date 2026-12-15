@@ -6,6 +6,13 @@
 
 /** Minimum grid-line strength on both axes for an image to count as a battle map. */
 export const MIN_GRID_SCORE = 8;
+/**
+ * A page that captions its image as a map (a scale line or a map product name) needs less:
+ * faint season 1 grids score 4.1-6.5, and illustrations reach 6.8 but carry no such caption.
+ */
+const MIN_CAPTIONED_GRID_SCORE = 4;
+const MAP_CAPTION =
+  /1\s*square\s*=\s*5\s*f(ee)?t|flip-?(mat|tiles|map)|map pack/i;
 const SCENARIO = /Scenario #\s*(\d+)\s*[–-]\s*(\d+)/;
 const BACK_MATTER = /open game license|gm org play #|chronicle sheet/i;
 
@@ -97,6 +104,68 @@ const STEP = 0.05;
 const RUNNER_UP_RATIO = 0.85;
 /** Scores below this are weak enough to report, though still above MIN_GRID_SCORE. */
 const WEAK_SCORE = 10;
+/**
+ * Battle maps are printed opaque. Cut-out art (a portrait masked onto the page) is mostly
+ * transparent, and the edge of its mask can pass for grid lines: 61% in the test PDFs' portraits,
+ * 0% in every map.
+ */
+const MAX_TRANSPARENCY = 0.2;
+/**
+ * Share of a map that another image drawn over it must cover to be content the scene lacks,
+ * such as a ship placed on a sea. Compass roses and title banners cover up to 7%; frames and
+ * page shading cover the whole map.
+ */
+const OVERLAY_SHARE = { min: 0.1, max: 0.9 };
+
+/** Page-space box of an image, from its transform. */
+function drawnBox(image) {
+  const [a, b, c, d, e, f] = image.transform;
+  const xs = [e, e + a, e + c, e + a + c];
+  const ys = [f, f + b, f + d, f + b + d];
+  return {
+    x0: Math.min(...xs),
+    x1: Math.max(...xs),
+    y0: Math.min(...ys),
+    y1: Math.max(...ys),
+  };
+}
+
+const boxArea = (box) =>
+  Math.max(0, box.x1 - box.x0) * Math.max(0, box.y1 - box.y0);
+
+/** Whether another image is drawn over a map and holds part of what the map shows. */
+function hasOverlay(pdf, map) {
+  const mapBox = drawnBox(map);
+  const mapArea = boxArea(mapBox);
+  return pdf.imageDetails.some((other) => {
+    if (other === map || other.page !== map.page || !other.transform)
+      return false;
+    const box = drawnBox(other);
+    const shared = boxArea({
+      x0: Math.max(box.x0, mapBox.x0),
+      x1: Math.min(box.x1, mapBox.x1),
+      y0: Math.max(box.y0, mapBox.y0),
+      y1: Math.min(box.y1, mapBox.y1),
+    });
+    const share = shared / mapArea;
+    return (
+      share >= OVERLAY_SHARE.min &&
+      share <= OVERLAY_SHARE.max &&
+      shared / boxArea(box) > 0.8
+    );
+  });
+}
+
+/** Share of pixels that are not fully opaque, sampled. */
+function transparency(data) {
+  let clear = 0;
+  let count = 0;
+  for (let k = 3; k < data.length; k += 4 * 13) {
+    count++;
+    if (data[k] < 250) clear++;
+  }
+  return count ? clear / count : 0;
+}
 
 /** Second difference of brightness along one axis: grid lines are thin ridges. */
 function ridgeProfile(data, width, height, alongX) {
@@ -191,6 +260,7 @@ export async function measureGrid(image) {
 
   const reasons = [];
   let chosen;
+  let hasRival = false;
   if (plausible.length > 0) {
     chosen = plausible[0];
     const rival = plausible.find(
@@ -198,7 +268,8 @@ export async function measureGrid(image) {
         Math.abs(x.periodAt(i) / x.periodAt(chosen) - 1) > 0.02 &&
         joint[i] >= RUNNER_UP_RATIO * joint[chosen],
     );
-    if (rival !== undefined)
+    hasRival = rival !== undefined;
+    if (hasRival)
       reasons.push(
         `a ${x.periodAt(rival).toFixed(1)} px grid fits almost as well`,
       );
@@ -219,6 +290,9 @@ export async function measureGrid(image) {
     ...result,
     // Strongest line pattern at any spacing: decides whether the image has a grid at all.
     strength: Math.min(maxX, maxY),
+    transparency: transparency(data),
+    // A single spacing gives a typical map size: required before a faint grid is trusted.
+    unambiguous: plausible.length > 0 && !hasRival,
     reasons,
     uncertain: reasons.length > 0,
     phaseAt: (period) => phaseAt(x, y, period),
@@ -241,6 +315,8 @@ export async function findBattleMaps(pdf) {
   const isLabel = labelTest(furnitureTest(text).repeated);
   const backMatter = (p) =>
     text.some((x) => x.page === p && BACK_MATTER.test(x.text));
+  const captioned = (p) =>
+    text.some((x) => x.page === p && MAP_CAPTION.test(x.text));
   const maps = [];
   const pages = [...new Set(pdf.imageDetails.map((i) => i.page))];
   for (const page of pages.filter((p) => p >= 3 && !backMatter(p))) {
@@ -255,7 +331,13 @@ export async function findBattleMaps(pdf) {
       .sort((a, b) => b.width * b.height - a.width * a.height)[0];
     if (!image) continue;
     const grid = await measureGrid(image);
-    if (grid.strength < MIN_GRID_SCORE) continue;
+    if (grid.transparency > MAX_TRANSPARENCY) continue;
+    const isMap =
+      grid.strength >= MIN_GRID_SCORE ||
+      (grid.strength >= MIN_CAPTIONED_GRID_SCORE &&
+        grid.unambiguous &&
+        captioned(page));
+    if (!isMap) continue;
     const label = text
       .filter(
         (x) =>
@@ -266,9 +348,22 @@ export async function findBattleMaps(pdf) {
           isLabel(x),
       )
       .sort((a, b) => b.fontSize - a.fontSize)[0];
-    maps.push({ page, width: image.width, height: image.height, grid, label });
+    maps.push({
+      page,
+      width: image.width,
+      height: image.height,
+      grid,
+      label,
+      overlaid: hasOverlay(pdf, image),
+    });
   }
   agreeWithSiblings(maps);
+  for (const map of maps.filter((m) => m.overlaid)) {
+    map.grid.reasons.push(
+      "another image drawn on this map is not in the scene",
+    );
+    map.grid.uncertain = true;
+  }
   return maps;
 }
 
@@ -384,6 +479,36 @@ export function findGameAids(pdf) {
     }
   }
   return aids;
+}
+
+/** The level tag on a stat block's heading line: "CREATURE 6", "HAZARD 11". */
+const STAT_BLOCK_TAG = /^(creature|hazard)\s+-?\d+$/i;
+const COVER_NOISE = /^(by\s|second edition$|pathfinder$|season\s+\d+$)/i;
+
+/**
+ * Identity of a Pathfinder 2e document that no definition or scenario rule claims. It needs at
+ * least one stat block, which marks the PDF as game content rather than, say, a character
+ * sheet. The title is the cover's largest line, ignoring bylines and imprint text.
+ */
+export function identifyDocument(pdf) {
+  const text = visibleText(pdf);
+  const statBlocks = text.filter((x) => STAT_BLOCK_TAG.test(x.text.trim()));
+  if (statBlocks.length === 0) return null;
+  const cover = text.filter(
+    (x) =>
+      x.page === 1 &&
+      x.text.trim().length > 1 &&
+      !COVER_NOISE.test(x.text.trim()),
+  );
+  if (cover.length === 0) return null;
+  const size = Math.max(...cover.map((x) => x.fontSize));
+  const title = cover
+    .filter((x) => x.fontSize === size)
+    .sort((a, b) => b.y - a.y || a.x - b.x)
+    .map((x) => x.text.trim())
+    .join(" ")
+    .replace(/\s+/g, " ");
+  return title ? { title, statBlocks: statBlocks.length } : null;
 }
 
 export const slugify = (value) =>

@@ -9,6 +9,12 @@ const SKIP_PAGE =
 const APPENDIX = /^appendix (\d+)\b/i;
 const GAME_AIDS = /game aids|^handouts?\b/i;
 const BODY_FONT_MAX = 10;
+/**
+ * Stat-block names and level tags. A sidebar title can share this font ("Where on Golarion?"
+ * in Paizo Printables), but as a heading font it would start a new section at every creature
+ * name and leave the stat block nameless.
+ */
+const STAT_BLOCK_FONT = "GoodOT-CondBold:12";
 const FONT_LISTS = [
   "headingFontIds",
   "subheadingFontIds",
@@ -78,13 +84,20 @@ function detectPageTop(adventure, body) {
     tops.set(t.page, Math.max(tops.get(t.page) ?? 0, Math.round(t.y)));
   }
   const top = mode([...tops.values()]);
-  if (top) adventure.pageTop = top + 3;
+  // Only ever raise the layout's top. Pages that open with a heading put their first body line
+  // lower, and in PFS 4-04, 5-19, 5-20 and Paizo Printables that lowered the top below
+  // headings, stat blocks and text.
+  if (top) adventure.pageTop = Math.max(adventure.pageTop, top + 3);
 }
 
 function detectHeadingFonts(adventure, body) {
   const fonts = new Set(adventure.headingFontIds);
   for (const t of body) {
-    if (t.fontSize >= 12 && SECTION_TITLE.test(t.text.trim()))
+    if (
+      t.fontSize >= 12 &&
+      t.fontId !== STAT_BLOCK_FONT &&
+      SECTION_TITLE.test(t.text.trim())
+    )
       fonts.add(t.fontId);
     const isAreaHeading =
       /^GoodOT-Bold:1[34](\.\d+)?$/.test(t.fontId) && t.color !== "#000000";

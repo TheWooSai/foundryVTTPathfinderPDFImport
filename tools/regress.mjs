@@ -93,7 +93,9 @@ for (const file of pdfs) {
     for (const [p, auto] of scenesByPage(run.fallback.written)) {
       const known = truth.get(p);
       if (!known) continue;
-      const ratio = auto.width / known.width;
+      // Long sides, so a map a definition rotates still compares on its grid alone.
+      const ratio =
+        Math.max(auto.width, auto.height) / Math.max(known.width, known.height);
       grids.push({
         page: p,
         correct: Math.abs(ratio - 1) <= GRID_TOLERANCE,

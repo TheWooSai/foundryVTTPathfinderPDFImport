@@ -15,6 +15,7 @@ import {
 import { foundryWorld } from "../../src/foundry/world.js";
 import { runImport } from "../../src/importer/run-import.js";
 import { PFSAutoScenario } from "../../src/adventures/pfs/auto-scenario.js";
+import { AutoAdventure } from "../../src/adventures/auto-adventure.js";
 
 const strict = { strict: true };
 const id = () => foundry.utils.randomID();
@@ -252,7 +253,9 @@ async function checkImport({ forceBuild = false, forceFallback = false } = {}) {
       chooseAdventure: forceFallback
         ? (pdf) => {
             const fallback = new PFSAutoScenario();
-            return fallback.detect(pdf) ? fallback : undefined;
+            if (fallback.detect(pdf)) return fallback;
+            const generic = new AutoAdventure();
+            return generic.detect(pdf) ? generic : undefined;
           }
         : undefined,
       progress: () => {},

@@ -16,6 +16,8 @@ import { PFS5 } from "./pfs/season5/index.js";
 import { PFS6 } from "./pfs/season6/index.js";
 import { PFS7 } from "./pfs/season7/index.js";
 import { PFSAutoScenario } from "./pfs/auto-scenario.js";
+import { Printables } from "./printables/index.js";
+import { AutoAdventure } from "./auto-adventure.js";
 import { QFF } from "./quest-for-the-frozen-flame/index.js";
 import { Rulebooks } from "./rulebooks/index.js";
 import { Standalone } from "./standalone/index.js";
@@ -44,7 +46,8 @@ export function getAllAdventureModules() {
     .concat(Object.values(PFSIntro))
     .concat(Object.values(Bounty))
     .concat(Object.values(LostOmens))
-    .concat([PFSAutoScenario]) // fallback: must stay last
+    .concat(Object.values(Printables))
+    .concat([PFSAutoScenario, AutoAdventure]) // fallbacks: must stay last, in this order
     .map((c) => new c());
 }
 

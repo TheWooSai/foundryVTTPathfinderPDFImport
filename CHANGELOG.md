@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.0
+
+- Added Pathfinder Printables: Creep Season Adventure Pack 2, with its Flip-Mat and creatures.
+- Any other PDF with Pathfinder 2e stat blocks now imports through a general fallback: Season 1 scenarios, adventure packs and other one-offs, titled from the cover. A PDF without stat blocks is still refused.
+- Map detection skips masked portraits, finds faint grids on pages captioned as maps, and names a map when another image drawn on it is left out of the scene.
+- Fixed text and stat blocks cut from the top of pages in PFS 4-04, 5-19 and 5-20 and in Paizo Printables. 5-19 now builds 36 creatures, up from 28, and each stat block becomes its own actor.
+- Fixed a stat block losing its creature's name when a sidebar title shared the stat-block font.
+
 ## 1.4.0
 
 - PDFs without a paizo.com purchase stamp now import. Page numbering no longer depends on the stamp, and stamped PDFs number their pages exactly as before.
